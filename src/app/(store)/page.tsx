@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { expirePromotions } from "@/lib/promotions";
 import { BUDGETS, fromPrice, productWithVariantsInclude, storefrontFilter, toProductCardData } from "@/lib/catalog";
 import type { ProductWithVariants } from "@/lib/catalog";
@@ -199,8 +200,25 @@ export default async function HomePage() {
     advice: () => <AdviceBand />,
   };
 
+  const storeLd = {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/icon-512.png`,
+    image: `${SITE_URL}/images/banner/iphone17pro-orange.webp`,
+    description: SITE_DESCRIPTION,
+    telephone: "+221788379919",
+    email: "ballabusinessservice@gmail.com",
+    address: { "@type": "PostalAddress", addressLocality: "Dakar", addressCountry: "SN" },
+    areaServed: "SN",
+    currenciesAccepted: "XOF",
+    paymentAccepted: "Cash, Orange Money, Wave",
+  };
+
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(storeLd) }} />
       {layout
         .filter((s) => s.visible)
         .map((s) => (

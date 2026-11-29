@@ -5,7 +5,7 @@ import { getSession } from "@/lib/session";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
 export const metadata: Metadata = {
-  title: "Back-office | BBS Connect",
+  title: "Back-office",
   robots: { index: false, follow: false },
 };
 

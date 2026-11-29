@@ -22,7 +22,7 @@ const columns = [
     ],
   },
   {
-    title: "BBS Connect",
+    title: "La boutique",
     links: [
       { label: "À propos", href: "/a-propos" },
       { label: "Suivre ma commande", href: "/compte" },
@@ -80,7 +80,7 @@ export function Footer() {
               ballabusinessservice@gmail.com
             </a>
           </p>
-          <p className="md:text-right">© {new Date().getFullYear()} BBS Connect — Balla Business Service</p>
+          <p className="md:text-right">© {new Date().getFullYear()} Balla Business Service · Dakar</p>
         </div>
       </div>
     </footer>

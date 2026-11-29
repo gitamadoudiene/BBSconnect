@@ -164,7 +164,7 @@ export function AdviceBand() {
             <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-white/70">Conseil</p>
             <h2 className="text-h2 mt-4 max-w-[20ch]">Vous hésitez entre deux modèles ? Parlons-en.</h2>
             <p className="mt-4 max-w-[48ch] text-[16px] leading-relaxed text-white/80">
-              Un conseiller BBS Connect compare pour vous autonomie, photo, stockage et budget, et vous
+              Un conseiller Balla Business Service compare pour vous autonomie, photo, stockage et budget, et vous
               répond sur WhatsApp.
             </p>
           </div>

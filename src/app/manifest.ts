@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BBS Connect — Téléphones et accessoires à Dakar",
-    short_name: "BBS Connect",
+    name: "Balla Business Service — Téléphones et accessoires à Dakar",
+    short_name: "Balla Business",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

@@ -191,7 +191,7 @@ export function DashboardShell({
     <div className="flex min-h-screen bg-db-bg">
       <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col overflow-hidden bg-ink lg:flex">
         <div className="shrink-0 px-7 pb-6 pt-6">
-          <Logo dark href="/dashboard" label="Back-office BBS Connect, vue d'ensemble" />
+          <Logo dark href="/dashboard" label="Back-office Balla Business Service, vue d'ensemble" />
         </div>
         {navList}
         {storeLink}
@@ -201,7 +201,7 @@ export function DashboardShell({
         <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
           <div className="flex h-dvh w-[280px] flex-col overflow-hidden bg-ink">
             <div className="flex shrink-0 items-center justify-between px-7 pb-6 pt-6">
-              <Logo dark href="/dashboard" label="Back-office BBS Connect, vue d'ensemble" />
+              <Logo dark href="/dashboard" label="Back-office Balla Business Service, vue d'ensemble" />
               <button
                 onClick={() => setMobileOpen(false)}
                 aria-label="Fermer le menu"

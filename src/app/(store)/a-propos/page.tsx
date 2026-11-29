@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DuoMark } from "@/components/ui/Logo";
+
+export const metadata: Metadata = {
+  title: "À propos",
+  description:
+    "Balla Business Service, boutique spécialiste du téléphone à Dakar : produits authentiques, garantis, livrés en 24 h et payables à la livraison.",
+  alternates: { canonical: "/a-propos" },
+};
 import { SectionHeading } from "@/components/home/Sections";
 
 const commitments = [
@@ -35,8 +43,8 @@ export default function AboutPage() {
           </div>
           <div className="space-y-5 text-[17px] leading-relaxed text-ink-soft">
             <p>
-              BBS Connect est la boutique de Balla Business Service, à Dakar. Nous vendons des
-              téléphones — iPhone, Samsung Galaxy, Google Pixel — et les accessoires qui vont avec.
+              Balla Business Service est une boutique de téléphones à Dakar. Nous vendons des
+              téléphones — iPhone, Samsung Galaxy, Tecno, Huawei, Google Pixel — et les accessoires qui vont avec.
               Rien d&apos;autre.
             </p>
             <p>

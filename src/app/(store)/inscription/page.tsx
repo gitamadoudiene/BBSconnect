@@ -12,7 +12,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-sm">
         <h1 className="text-h2 mb-2 text-ink">Créer un compte</h1>
         <p className="mb-8 text-[15px] text-slate">
-          Rejoignez BBSconnect pour suivre vos commandes.
+          Rejoignez Balla Business Service pour suivre vos commandes.
         </p>
 
         <form action={formAction} className="space-y-4">

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import clsx from "clsx";
 import { Check, SlidersHorizontal, X } from "lucide-react";
@@ -11,6 +12,33 @@ import { ProductCard } from "@/components/store/ProductCard";
 import { SortSelect } from "@/components/store/SortSelect";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
+  const params = await searchParams;
+  const category = params.categorie
+    ? await prisma.category.findUnique({ where: { slug: params.categorie }, select: { name: true, description: true } }).catch(() => null)
+    : null;
+  const brand = params.marque ? (brandTitles[params.marque.charAt(0).toUpperCase() + params.marque.slice(1)] ?? params.marque) : null;
+  const title = params.deals
+    ? "Offres du moment"
+    : category
+      ? `${category.name}${brand ? ` ${brand}` : ""} à Dakar`
+      : params.os === "android"
+        ? "Téléphones Android à Dakar"
+        : brand
+          ? `${brand} à Dakar`
+          : "Boutique : téléphones et accessoires à Dakar";
+  // Only the main listings are canonical; filtered combinations point back to them.
+  const canonical = params.categorie ? `/boutique?categorie=${params.categorie}` : "/boutique";
+  return {
+    title,
+    description:
+      category?.description ??
+      "Tous nos téléphones et accessoires : iPhone, Samsung Galaxy, Tecno, Huawei, Google Pixel. Authentiques, garantis, livrés en 24 h à Dakar.",
+    alternates: { canonical },
+    robots: params.q || params.couleur || params.min || params.max ? { index: false, follow: true } : undefined,
+  };
+}
 
 const KEYS = ["categorie", "marque", "os", "prix", "min", "max", "couleur", "q", "tri", "deals", "collection"] as const;
 type Key = (typeof KEYS)[number];

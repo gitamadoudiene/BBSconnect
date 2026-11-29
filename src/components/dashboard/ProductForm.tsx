@@ -215,7 +215,7 @@ export function ProductForm({
                 className="field field-sm"
               />
               <datalist id="brand-options">
-                {["Apple", "Samsung", "Google", "Xiaomi", "BBS Connect", "Anker", "Belkin"].map((b) => (
+                {["Apple", "Samsung", "Google", "Xiaomi", "Balla Business Service", "Tecno", "Huawei", "Anker", "Belkin"].map((b) => (
                   <option key={b} value={b} />
                 ))}
               </datalist>

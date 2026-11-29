@@ -24,7 +24,7 @@ export function Logo({
   className,
   dark,
   href = "/",
-  label = "BBS Connect — Balla Business Service, accueil",
+  label = "Balla Business Service, accueil",
 }: {
   className?: string;
   dark?: boolean;
@@ -39,8 +39,13 @@ export function Logo({
     >
       <DuoMark size={30} className="sm:w-[34px]" />
       <span className="flex flex-col leading-none">
-        <span className={clsx("text-[17px] font-bold tracking-[-0.04em] sm:text-[19px]", dark ? "text-white" : "text-ink")}>
-          BBS Connect
+        <span
+          className={clsx(
+            "whitespace-nowrap text-[15px] font-bold tracking-[-0.035em] sm:text-[17px]",
+            dark ? "text-white" : "text-ink"
+          )}
+        >
+          Balla Business Service
         </span>
         <span
           className={clsx(
@@ -48,7 +53,7 @@ export function Logo({
             dark ? "text-white/45" : "text-slate"
           )}
         >
-          Balla Business Service
+          Téléphones · Dakar
         </span>
       </span>
     </Link>
