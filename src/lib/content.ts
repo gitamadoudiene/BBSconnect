@@ -1,5 +1,6 @@
 import type { Banner, BannerPlacement } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { cachedQuery } from "@/lib/cache";
 import { formatFCFA } from "@/lib/format";
 import { fromPrice, type ProductWithVariants } from "@/lib/catalog";
 import type { HeroPhone, HeroSlide, HeroTheme } from "@/components/home/HeroBanner";
@@ -32,7 +33,9 @@ const SECTION_IDS = HOME_SECTIONS.map((s) => s.id) as readonly string[];
 
 export const DEFAULT_ANNOUNCEMENT = "Livraison 24h à Dakar · Paiement à la livraison · Produits garantis";
 
-export async function getHomeLayout(): Promise<HomeLayout> {
+export const getHomeLayout = cachedQuery(loadHomeLayout, "home-layout");
+
+async function loadHomeLayout(): Promise<HomeLayout> {
   const row = await prisma.siteSetting.findUnique({ where: { key: "homepage" } });
   const saved = Array.isArray((row?.value as { sections?: unknown })?.sections)
     ? ((row!.value as { sections: { id: string; visible: boolean }[] }).sections ?? [])
@@ -46,7 +49,9 @@ export async function getHomeLayout(): Promise<HomeLayout> {
   return [...known, ...missing];
 }
 
-export async function getAnnouncement(): Promise<string> {
+export const getAnnouncement = cachedQuery(loadAnnouncement, "announcement");
+
+async function loadAnnouncement(): Promise<string> {
   const row = await prisma.siteSetting.findUnique({ where: { key: "announcement" } });
   const text = (row?.value as { text?: string } | null)?.text;
   return typeof text === "string" ? text : DEFAULT_ANNOUNCEMENT;
@@ -213,7 +218,9 @@ export function bannerImages(value: unknown): BannerImage[] {
 }
 
 /** Live banners for one placement; the launch set if none were ever created. */
-export async function getLiveBanners(placement: BannerPlacement) {
+export const getLiveBanners = cachedQuery(loadLiveBanners, "live-banners", 300);
+
+async function loadLiveBanners(placement: BannerPlacement) {
   const now = new Date();
   const [total, live] = await Promise.all([
     prisma.banner.count({ where: { placement } }),
@@ -238,7 +245,7 @@ export async function getLiveBanners(placement: BannerPlacement) {
   return live.map((b) => ({ ...b, images: bannerImages(b.images) }));
 }
 
-type LiveBanner = Awaited<ReturnType<typeof getLiveBanners>>[number];
+type LiveBanner = Awaited<ReturnType<typeof loadLiveBanners>>[number];
 
 /* ===========================================================================
    Prices — "dès X F" computed from whatever the banner links to.

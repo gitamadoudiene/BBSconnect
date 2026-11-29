@@ -787,7 +787,7 @@ const products: SeedProduct[] = [
   {
     name: "Écouteurs sans fil Pro",
     slug: "ecouteurs-sans-fil-pro",
-    brand: "BBS Connect",
+    brand: "Balla Business Service",
     category: "Écouteurs & audio",
     featured: true,
     description: "Écouteurs sans fil avec réduction de bruit active et boîtier de charge MagSafe.",
@@ -807,7 +807,7 @@ const products: SeedProduct[] = [
   {
     name: "Protection écran verre trempé",
     slug: "protection-ecran-verre-trempe",
-    brand: "BBS Connect",
+    brand: "Balla Business Service",
     category: "Coques & protection",
     description: "Verre trempé anti-rayures, dureté 9H, pose facile sans bulle.",
     specs: "Dureté : 9H\nAnti-traces de doigts : oui\nCompatibilité : iPhone 11 à 17",

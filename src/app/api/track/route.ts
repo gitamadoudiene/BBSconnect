@@ -2,6 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { AnalyticsEventType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { cachedQuery } from "@/lib/cache";
+
+/** Raw events older than this are deleted, keeping the database well inside
+ * the free-plan size. Runs at most once a day (cached). */
+const RETENTION_DAYS = 400;
+const purgeOldEvents = cachedQuery(
+  async () => {
+    const before = new Date(Date.now() - RETENTION_DAYS * 86_400_000);
+    const { count } = await prisma.analyticsEvent.deleteMany({ where: { createdAt: { lt: before } } });
+    return count;
+  },
+  "analytics-purge",
+  86_400
+);
 
 const id = z.string().regex(/^[a-zA-Z0-9-]{8,64}$/);
 
@@ -49,6 +63,8 @@ export async function POST(request: NextRequest) {
   const e = parsed.data;
   const path = e.path.split("?")[0]!;
   if (path.startsWith("/dashboard") || path.startsWith("/api")) return new NextResponse(null, { status: 204 });
+
+  void purgeOldEvents().catch(() => null);
 
   const common = {
     visitorId: e.visitorId,

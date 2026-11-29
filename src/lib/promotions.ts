@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { cachedQuery } from "@/lib/cache";
 import { promoPrice } from "@/lib/promoPrice";
 
 export { promoPrice };
@@ -89,8 +90,12 @@ export async function endPromotion(id: string) {
   return { restored: restorable.length, skipped: promo.items.length - restorable.length };
 }
 
-/** Ends promotions whose end date has passed. Cheap no-op most of the time. */
-export async function expirePromotions() {
+/** Ends promotions whose end date has passed. Checked at most once every
+ * 5 minutes (cached), so storefront renders stay query-free. Cached pages
+ * pick up the restored prices within their own 5-10 min window. */
+export const expirePromotions = cachedQuery(runPromotionExpiry, "promotion-expiry", 300);
+
+async function runPromotionExpiry() {
   const due = await prisma.promotion.findMany({
     where: { status: "ACTIVE", endsAt: { lte: new Date() } },
     select: { id: true },

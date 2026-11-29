@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/cache";
 import { del } from "@vercel/blob";
 import { requireMerchant } from "@/lib/auth";
 import { mediaUsage } from "@/lib/media";

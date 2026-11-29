@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { invalidateCatalog } from "@/lib/cache";
 import { getSession } from "@/lib/session";
 import { orderReference } from "@/lib/format";
 
@@ -118,5 +119,6 @@ export async function POST(request: NextRequest) {
       .catch(() => null);
   }
 
+  invalidateCatalog(); // stock changed
   return NextResponse.json({ reference: order.reference });
 }

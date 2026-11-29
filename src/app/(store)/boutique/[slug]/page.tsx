@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { cachedQuery } from "@/lib/cache";
 import { formatFCFA } from "@/lib/format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { expirePromotions } from "@/lib/promotions";
@@ -13,12 +14,23 @@ import { SectionHeading } from "@/components/home/Sections";
 
 export const dynamic = "force-dynamic";
 
-const findProduct = cache((slug: string) =>
-  prisma.product.findFirst({
+/** Product + its related items, cached per slug (see lib/cache). */
+const loadProduct = cachedQuery(async (slug: string) => {
+  const product = await prisma.product.findFirst({
     where: { AND: [{ slug }, storefrontFilter] },
     include: productWithVariantsInclude,
-  })
-);
+  });
+  const related = product
+    ? await prisma.product.findMany({
+        where: { AND: [{ categoryId: product.categoryId, id: { not: product.id } }, storefrontFilter], variants: { some: {} } },
+        take: 4,
+        include: productWithVariantsInclude,
+      })
+    : [];
+  return { product, related };
+}, "product", 300);
+
+const findProduct = cache(async (slug: string) => (await loadProduct(slug)).product);
 
 function plain(text: string, max = 160) {
   const t = text.replace(/[#*_>`]/g, "").replace(/\s+/g, " ").trim();
@@ -54,11 +66,7 @@ export default async function ProductDetailPage({
 
   if (!product || product.variants.length === 0) notFound();
 
-  const related = await prisma.product.findMany({
-    where: { AND: [{ categoryId: product.categoryId, id: { not: product.id } }, storefrontFilter], variants: { some: {} } },
-    take: 4,
-    include: productWithVariantsInclude,
-  });
+  const { related } = await loadProduct(slug);
 
   const prices = product.variants.map((v) => v.price);
   const jsonLd = {

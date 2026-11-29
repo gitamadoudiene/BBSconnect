@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { cachedQuery } from "@/lib/cache";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { expirePromotions } from "@/lib/promotions";
 import { BUDGETS, fromPrice, productWithVariantsInclude, storefrontFilter, toProductCardData } from "@/lib/catalog";
@@ -30,40 +31,50 @@ function stats(products: ProductWithVariants[]) {
   };
 }
 
+/** Everything the home page reads from the catalogue, cached (see lib/cache). */
+const loadHomeCatalog = cachedQuery(
+  () =>
+    Promise.all([
+      prisma.product.findMany({
+        where: { AND: [storefrontFilter, inPhones], variants: { some: {} } },
+        include: productWithVariantsInclude,
+        orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
+      }),
+      prisma.product.findMany({
+        where: { AND: [storefrontFilter, { category: { OR: [{ slug: "accessoires" }, { parent: { slug: "accessoires" } }] } }], variants: { some: {} } },
+        include: productWithVariantsInclude,
+        orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
+      }),
+      prisma.category.findMany({
+        where: { active: true, parent: { slug: "smartphones" } },
+        orderBy: { position: "asc" },
+        select: { name: true, slug: true },
+      }),
+      prisma.category.findMany({ select: { id: true, parent: { select: { slug: true } } } }),
+      prisma.collection.findMany({
+        where: { active: true, onHome: true },
+        orderBy: { position: "asc" },
+        include: {
+          products: {
+            orderBy: { position: "asc" },
+            where: { product: { AND: [storefrontFilter], variants: { some: {} } } },
+            include: { product: { include: productWithVariantsInclude } },
+            take: 8,
+          },
+        },
+      }),
+    ]),
+  "home-catalog",
+  300
+);
+
 export default async function HomePage() {
   await expirePromotions();
-  const [phones, accessories, series, categories, layout, heroBanners, tileBanners, homeCollections] = await Promise.all([
-    prisma.product.findMany({
-      where: { AND: [storefrontFilter, inPhones], variants: { some: {} } },
-      include: productWithVariantsInclude,
-      orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
-    }),
-    prisma.product.findMany({
-      where: { AND: [storefrontFilter, { category: { slug: "accessoires" } }], variants: { some: {} } },
-      include: productWithVariantsInclude,
-      orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
-    }),
-    prisma.category.findMany({
-      where: { active: true, parent: { slug: "smartphones" } },
-      orderBy: { position: "asc" },
-      select: { name: true, slug: true },
-    }),
-    prisma.category.findMany({ select: { id: true, parent: { select: { slug: true } } } }),
+  const [[phones, accessories, series, categories, homeCollections], layout, heroBanners, tileBanners] = await Promise.all([
+    loadHomeCatalog(),
     getHomeLayout(),
     getLiveBanners("HERO"),
     getLiveBanners("TILE"),
-    prisma.collection.findMany({
-      where: { active: true, onHome: true },
-      orderBy: { position: "asc" },
-      include: {
-        products: {
-          orderBy: { position: "asc" },
-          where: { product: { AND: [storefrontFilter], variants: { some: {} } } },
-          include: { product: { include: productWithVariantsInclude } },
-          take: 8,
-        },
-      },
-    }),
   ]);
 
   const all = [...phones, ...accessories];

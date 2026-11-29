@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { storefrontFilter } from "@/lib/catalog";
+import { cachedQuery } from "@/lib/cache";
 import type { MegaColumn, NavMenu } from "@/components/layout/MegaMenu";
 
 /** Android brands shown as columns, in this order (others follow). */
@@ -18,7 +19,9 @@ export function seriesBrand(c: { brand: string | null; slug: string }) {
   return null;
 }
 
-export async function getNavMenus(): Promise<NavMenu[]> {
+export const getNavMenus = cachedQuery(loadNavMenus, "nav-menus");
+
+async function loadNavMenus(): Promise<NavMenu[]> {
   const [categories, products] = await Promise.all([
     prisma.category.findMany({
       where: { active: true, parent: { active: true, slug: { in: ["smartphones", "accessoires"] } } },

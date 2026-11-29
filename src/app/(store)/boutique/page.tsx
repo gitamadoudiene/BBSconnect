@@ -3,6 +3,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { cachedQuery } from "@/lib/cache";
 import { expirePromotions } from "@/lib/promotions";
 import { BUDGETS, fromPrice, parsePriceRange, productWithVariantsInclude, storefrontFilter, toProductCardData } from "@/lib/catalog";
 import { COLOR_FAMILIES, colorFamily, type ColorFamily } from "@/lib/colors";
@@ -51,26 +52,34 @@ function norm(v: string) {
   return v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+/** The whole storefront catalogue, cached (see lib/cache); filters run in JS. */
+const loadShopCatalog = cachedQuery(
+  () =>
+    Promise.all([
+      prisma.category.findMany({
+        where: { parentId: null, active: true },
+        orderBy: { position: "asc" },
+        include: { children: { where: { active: true }, orderBy: { position: "asc" } } },
+      }),
+      prisma.product.findMany({
+        where: { AND: [storefrontFilter], variants: { some: {} } },
+        orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+        include: {
+          ...productWithVariantsInclude,
+          category: { include: { parent: { select: { slug: true } } } },
+          collections: { select: { collection: { select: { slug: true, active: true } } } },
+        },
+      }),
+    ]),
+  "shop-catalog",
+  300
+);
+
 export default async function BoutiquePage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
   await expirePromotions();
 
-  const [universes, all] = await Promise.all([
-    prisma.category.findMany({
-      where: { parentId: null, active: true },
-      orderBy: { position: "asc" },
-      include: { children: { where: { active: true }, orderBy: { position: "asc" } } },
-    }),
-    prisma.product.findMany({
-      where: { AND: [storefrontFilter], variants: { some: {} } },
-      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-      include: {
-        ...productWithVariantsInclude,
-        category: { include: { parent: { select: { slug: true } } } },
-        collections: { select: { collection: { select: { slug: true, active: true } } } },
-      },
-    }),
-  ]);
+  const [universes, all] = await loadShopCatalog();
   type P = (typeof all)[number];
 
   const collection = params.collection
@@ -111,7 +120,7 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
     .sort((a, b) => {
       if (params.tri === "price-asc") return priceOf(a) - priceOf(b);
       if (params.tri === "price-desc") return priceOf(b) - priceOf(a);
-      if (params.tri === "new") return b.createdAt.getTime() - a.createdAt.getTime();
+      if (params.tri === "new") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       return 0;
     });
 
