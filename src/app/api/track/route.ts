@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AnalyticsEventType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { cachedQuery } from "@/lib/cache";
+import { BOT_UA as BOT } from "@/lib/bots";
 
 /** Raw events older than this are deleted, keeping the database well inside
  * the free-plan size. Runs at most once a day (cached). */
@@ -29,7 +30,6 @@ const schema = z.object({
   referrer: z.string().max(500).optional(),
 });
 
-const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|whatsapp|vercel-screenshot/i;
 
 function device(ua: string) {
   if (/iPad|Tablet/i.test(ua)) return "tablet";

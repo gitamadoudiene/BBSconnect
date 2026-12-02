@@ -16,8 +16,10 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
   const params = await searchParams;
+  // Same cached catalogue as the page: no extra query per request.
+  const [universes] = await loadShopCatalog().catch(() => [[]] as const);
   const category = params.categorie
-    ? await prisma.category.findUnique({ where: { slug: params.categorie }, select: { name: true, description: true } }).catch(() => null)
+    ? (universes.flatMap((u) => [u, ...u.children]).find((c) => c.slug === params.categorie) ?? null)
     : null;
   const brand = params.marque ? (brandTitles[params.marque.charAt(0).toUpperCase() + params.marque.slice(1)] ?? params.marque) : null;
   const title = params.deals
@@ -37,7 +39,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
       category?.description ??
       "Tous nos téléphones et accessoires : iPhone, Samsung Galaxy, Tecno, Huawei, Google Pixel. Authentiques, garantis, livrés en 24 h à Dakar.",
     alternates: { canonical },
-    robots: params.q || params.couleur || params.min || params.max ? { index: false, follow: true } : undefined,
+    // Any filter beyond the category: never indexed, links not followed (crawl trap).
+    robots: KEYS.some((k) => k !== "categorie" && params[k]) ? { index: false, follow: false } : undefined,
   };
 }
 
@@ -334,6 +337,8 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
               <li key={f.id}>
                 <Link
                   href={toggleColour(f.id)}
+                  rel="nofollow"
+                  prefetch={false}
                   title={`${f.label} (${n})`}
                   aria-label={`${f.label}, ${n} modèle${n > 1 ? "s" : ""}`}
                   aria-pressed={on}
@@ -397,39 +402,47 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
-      <div className="container-page grid grid-cols-1 gap-10 py-8 lg:grid-cols-[240px_1fr] lg:gap-14 lg:py-12">
-        <aside className="hidden lg:block" aria-label="Filtres">
-          <div className="rail sticky top-32 max-h-[calc(100dvh-9rem)] overflow-y-auto pb-6 pr-1">{filterPanel}</div>
-        </aside>
+      {/* The filter panel is rendered once (it used to be duplicated for mobile).
+          Mobile: hidden until the "Filtres" label ticks the checkbox; desktop: sticky left column. */}
+      <div className="container-page grid grid-cols-1 gap-y-8 py-8 lg:grid-cols-[240px_1fr] lg:gap-x-14 lg:py-12">
+        <input type="checkbox" id="filters-toggle" className="peer sr-only" aria-controls="shop-filters" />
 
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <details className="group lg:hidden">
-              <summary className="btn btn-secondary btn-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                <SlidersHorizontal className="h-4 w-4" /> Filtres
-                {activeFilters.length > 0 && <span className="tabular font-mono text-[11px] text-slate">{activeFilters.length}</span>}
-              </summary>
-              <div className="mt-4 rounded-[20px] border border-line p-5">{filterPanel}</div>
-            </details>
+        <div className="flex flex-wrap items-center gap-3 lg:col-start-2 lg:row-start-1">
+          <label
+            htmlFor="filters-toggle"
+            className="btn btn-secondary btn-sm cursor-pointer select-none lg:hidden [.peer:focus-visible~div_&]:ring-2 [.peer:focus-visible~div_&]:ring-ink"
+          >
+            <SlidersHorizontal className="h-4 w-4" /> Filtres
+            {activeFilters.length > 0 && <span className="tabular font-mono text-[11px] text-slate">{activeFilters.length}</span>}
+          </label>
 
-            <div className="rail flex flex-1 gap-2 overflow-x-auto">
-              {activeFilters.map((f) => (
-                <Link key={f.label} href={f.href} className="chip chip-active" aria-label={`Retirer le filtre ${f.label}`}>
-                  {f.label} <X className="h-3.5 w-3.5" />
-                </Link>
-              ))}
-              {activeFilters.length > 1 && (
-                <Link href="/boutique" className="chip">
-                  Tout effacer
-                </Link>
-              )}
-            </div>
-
-            <SortSelect />
+          <div className="rail flex flex-1 gap-2 overflow-x-auto">
+            {activeFilters.map((f) => (
+              <Link key={f.label} href={f.href} rel="nofollow" prefetch={false} className="chip chip-active" aria-label={`Retirer le filtre ${f.label}`}>
+                {f.label} <X className="h-3.5 w-3.5" />
+              </Link>
+            ))}
+            {activeFilters.length > 1 && (
+              <Link href="/boutique" className="chip">
+                Tout effacer
+              </Link>
+            )}
           </div>
 
+          <SortSelect />
+        </div>
+
+        <aside
+          id="shop-filters"
+          aria-label="Filtres"
+          className="hidden rounded-[20px] border border-line p-5 peer-checked:block lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block lg:rounded-none lg:border-0 lg:p-0"
+        >
+          <div className="rail lg:sticky lg:top-32 lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:pb-6 lg:pr-1">{filterPanel}</div>
+        </aside>
+
+        <div className="lg:col-start-2 lg:row-start-2">
           {products.length === 0 ? (
-            <div className="mt-8 rounded-[24px] border border-dashed border-line-strong p-12 text-center">
+            <div className="rounded-[24px] border border-dashed border-line-strong p-12 text-center">
               <p className="text-[17px] font-semibold text-ink">Aucun modèle ne correspond.</p>
               <p className="mt-2 text-[14.5px] text-slate">
                 Retirez un filtre, ou demandez-nous directement : nous trouvons souvent le modèle.
@@ -444,7 +457,7 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
               </div>
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4">
               {products.map((product, i) => (
                 <ProductCard key={product.id} product={toProductCardData(product)} priority={i < 3} />
               ))}
@@ -480,6 +493,8 @@ function FilterLink({
     <li>
       <Link
         href={href}
+        rel="nofollow"
+        prefetch={false}
         aria-current={active ? "true" : undefined}
         className={clsx(
           "flex items-center justify-between gap-2 rounded-lg py-1.5 text-[14.5px] transition-colors",
