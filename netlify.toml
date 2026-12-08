@@ -1,0 +1,7 @@
+# Temporary host while the Vercel team is paused (Dec. 2026). Vercel ignores this file.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
